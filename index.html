@@ -309,6 +309,9 @@ textarea{resize:vertical;min-height:60px}
 {
 /* 학기 기간: 이 기간 안에서만 정규 수업이 시간표에 반복 표시됩니다. */
 const SEMESTER={start:'2026-09-01',end:'2026-12-21'};
+/* Firebase 설정: Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)에서 복사해 붙여넣기.
+   비어 있으면 일반 웹사이트에서는 각 브라우저에만 저장됩니다. (이 값은 공개되어도 되는 값입니다) */
+const FIREBASE_CONFIG={apiKey:'',authDomain:'',projectId:'',storageBucket:'',messagingSenderId:'',appId:''};
 const HOLIDAYS={'2026-08-15':'광복절','2026-08-17':'대체공휴일','2026-09-24':'추석','2026-09-25':'추석','2026-09-26':'추석','2026-10-03':'개천절','2026-10-05':'대체공휴일','2026-10-09':'한글날','2026-12-25':'성탄절','2027-01-01':'신정','2027-02-06':'설날','2027-02-07':'설날','2027-02-08':'설날','2027-02-09':'대체공휴일','2027-03-01':'삼일절'};
 const classes=[{"person":"은기","day":2,"start":540,"end":705,"title":"디지털트윈과기후변화"},{"person":"은기","day":1,"start":780,"end":945,"title":"고수문학"},{"person":"은기","day":3,"start":780,"end":945,"title":"기후과학"},{"person":"소현","day":0,"start":630,"end":705,"title":"오픈소스지리정보시스템"},{"person":"소현","day":2,"start":630,"end":705,"title":"오픈소스지리정보시스템"},{"person":"소현","day":0,"start":720,"end":795,"title":"자연재해분석"},{"person":"소현","day":2,"start":720,"end":795,"title":"자연재해분석"},{"person":"소현","day":0,"start":990,"end":1065,"title":"도시지리학"},{"person":"소현","day":2,"start":990,"end":1065,"title":"도시지리학"},{"person":"소현","day":3,"start":810,"end":1035,"title":"분석화학실험"},{"person":"소현","day":4,"start":540,"end":765,"title":"유기화학실험"},{"person":"예빈","day":0,"start":630,"end":705,"title":"기후학"},{"person":"예빈","day":2,"start":630,"end":705,"title":"기후학"},{"person":"예빈","day":0,"start":780,"end":945,"title":"응급처치및전문관리론"},{"person":"예빈","day":1,"start":780,"end":885,"title":"지리정보기술의적용"},{"person":"예빈","day":3,"start":780,"end":885,"title":"지리정보기술의적용"},{"person":"예빈","day":1,"start":900,"end":975,"title":"시공간정보의이해"},{"person":"예빈","day":3,"start":900,"end":975,"title":"시공간정보의이해"},{"person":"예빈","day":2,"start":720,"end":885,"title":"세계와시민"}];
 const people={은기:{color:'#5b8ee0',deep:'#2f5fae',line:'#517db5',pale:'#e8f1fc',dark:'#294c78'},소현:{color:'#ec6f9a',deep:'#b83c69',line:'#d76e91',pale:'#fcecf2',dark:'#964160'},예빈:{color:'#45b086',deep:'#237a58',line:'#5a9b85',pale:'#e8f5ef',dark:'#326956'},공통:{color:'#16171a',deep:'#16171a',line:'#16171a',pale:'#16171a',dark:'#fff'}};
@@ -339,17 +342,30 @@ const store={mode:'local',db:null,
   async remove(col,id){if(this.db){await this.db.collection(col).doc(id).delete()}else{COLS[col].set(COLS[col].get().filter(x=>x.id!==id));this.saveLocal();renderAll()}}
 };
 function setSync(on,text){$('sync').classList.toggle('on',on);$('sync').lastChild.textContent=text;$('storeNotice').textContent=on?'일정·데드라인·메모는 구성원 모두에게 실시간으로 공유됩니다.':'공유 저장소에 연결되지 않아 이 브라우저에만 저장됩니다.'}
+function loadScript(src){return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.append(sc)})}
+function connect(db,label){
+  store.db=db;store.mode='db';setSync(true,label);
+  const fail=()=>setSync(false,'연결 끊김 · 새로고침 해 주세요');
+  db.collection('events').onSnapshot(s=>{items=s.docs.map(d=>d.data()).filter(Boolean);render()},fail);
+  db.collection('memos').onSnapshot(s=>{memos=s.docs.map(d=>d.data()).filter(Boolean);renderMemos()},fail);
+  db.collection('deadlines').onSnapshot(s=>{deadlines=s.docs.map(d=>d.data()).filter(Boolean);render()},fail);
+}
 async function initStore(){
   store.loadLocal();setSync(false,'이 브라우저에 저장');
-  if(!window.claude||typeof window.claude.use!=='function')return;
-  try{
-    const db=await window.claude.use('db');if(!db)return;
-    store.db=db;store.mode='db';setSync(true,'실시간 공유 중');
-    const fail=()=>setSync(false,'연결 끊김 · 새로고침 해 주세요');
-    db.collection('events').onSnapshot(s=>{items=s.docs.map(d=>d.data()).filter(Boolean);render()},fail);
-    db.collection('memos').onSnapshot(s=>{memos=s.docs.map(d=>d.data()).filter(Boolean);renderMemos()},fail);
-    db.collection('deadlines').onSnapshot(s=>{deadlines=s.docs.map(d=>d.data()).filter(Boolean);render()},fail);
-  }catch(e){}
+  /* 1) claude.ai 아티팩트로 열린 경우: 아티팩트 공유 DB */
+  if(window.claude&&typeof window.claude.use==='function'){
+    try{const db=await window.claude.use('db');if(db){connect(db,'실시간 공유 중');return}}catch(e){}
+  }
+  /* 2) 일반 웹사이트(GitHub Pages): Firebase Firestore */
+  if(FIREBASE_CONFIG.apiKey){
+    try{
+      const v='10.12.2';
+      await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);
+      await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-firestore-compat.js`);
+      firebase.initializeApp(FIREBASE_CONFIG);
+      connect(firebase.firestore(),'실시간 공유 중');
+    }catch(e){setSync(false,'공유 저장소 연결 실패 · 이 브라우저에 저장')}
+  }
 }
 
 /* ---------- 데이터 헬퍼 ---------- */
