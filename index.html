@@ -137,6 +137,20 @@ p{margin:0}
 .memo .body2{flex:1}
 .memo .meta2{font-size:11px;color:#80848b;display:flex;gap:6px;align-items:center}
 .memo .meta2 b{color:var(--ink);font-size:12px}
+.memo .meta2 .dot{width:8px;height:8px}
+.dateinp{cursor:pointer}
+.dp{position:absolute;z-index:20;background:#fff;border:1px solid #dcdfe3;border-radius:12px;box-shadow:0 12px 40px #0002;padding:10px;width:252px;color:var(--ink)}
+.dp .dph{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-weight:800;font-size:14px}
+.dp .dph button{border:0;background:#f3f4f5;border-radius:6px;width:28px;height:28px;font-weight:800}
+.dp .dpg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.dp .dpg span{font-size:11px;color:var(--muted);font-weight:700;padding:3px 0}
+.dp .dpg button{border:0;background:none;border-radius:7px;height:32px;font-size:13px;font-weight:500}
+.dp .dpg button:hover{background:#f0f1f3}
+.dp .dpg button.o{color:#c0c3c8}
+.dp .dpg button.t{box-shadow:inset 0 0 0 1.5px #16171a}
+.dp .dpg button.s{background:#16171a;color:#fff}
+.dp .dpf{display:flex;justify-content:space-between;margin-top:6px}
+.dp .dpf button{border:0;background:none;font-size:12px;font-weight:700;color:#55595f;padding:4px 6px}
 .memo p{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
 .stats{display:flex;flex-direction:column;gap:10px}
 .dlgroup{border-top:1px solid #eef0f2;padding:10px 0 4px}
@@ -156,7 +170,7 @@ p{margin:0}
 .notice{font-size:11px;color:#8a8e96;margin-top:10px}
 html{color-scheme:light;background:var(--bg)}
 input,select,textarea,option{background:#fff;color:var(--ink)}
-dialog{width:min(440px,calc(100% - 32px));border:1px solid var(--line);border-radius:14px;padding:22px;background:#fff;color:var(--ink);box-shadow:0 20px 70px #0003}
+dialog{overflow:visible;width:min(440px,calc(100% - 32px));border:1px solid var(--line);border-radius:14px;padding:22px;background:#fff;color:var(--ink);box-shadow:0 20px 70px #0003}
 dialog::backdrop{background:#15171b66}
 dialog h2{margin:0 0 12px;font-size:19px;font-weight:800}
 label.field{display:block;font-weight:700;font-size:12px;margin-top:11px}
@@ -236,7 +250,7 @@ textarea{resize:vertical;min-height:60px}
         <div class="memos" id="memos"></div>
       </section>
       <section class="card panel">
-        <div class="paneltop"><h2>다가오는 마감</h2><button class="add" id="addDl">+ 마감</button></div>
+        <div class="paneltop"><h2>다가오는 데드라인</h2><button class="add" id="addDl">+ 등록</button></div>
         <div id="dls"></div>
         <p class="notice" id="storeNotice"></p>
       </section>
@@ -246,20 +260,20 @@ textarea{resize:vertical;min-height:60px}
 
 <dialog id="noteDialog">
   <form id="noteForm">
-    <h2>일정 등록</h2>
+    <h2 id="noteH">일정 등록</h2><input type="hidden" id="editId">
     <div class="two">
       <label class="field">구성원<select id="owner"><option value="공통">전체</option><option value="은기">은기</option><option value="소현">소현</option><option value="예빈">예빈</option></select></label>
       <label class="field">분류<select id="kind"><option>시험</option><option>답사</option><option>학회</option><option>출장</option><option>랩미팅</option><option>기타</option></select></label>
     </div>
     <label class="field">제목<input id="subject" required maxlength="100" placeholder="예: 기말고사, 학회 출장, 랩미팅"></label>
     <div class="two">
-      <label class="field">날짜<input type="date" id="date" required></label>
-      <label class="field">종료 날짜 (선택)<input type="date" id="endDate"></label>
+      <label class="field">날짜<input class="dateinp" id="date" readonly required placeholder="날짜 선택"></label>
+      <label class="field">종료 날짜 (선택)<input class="dateinp" id="endDate" readonly placeholder="선택 안 함" data-optional="1"></label>
     </div>
-    <label class="check"><input type="checkbox" id="allDay" checked> 하루 종일</label>
-    <div class="two" id="timeRow" hidden>
-      <label class="field">시작<input type="time" id="startT" value="10:00" step="300"></label>
-      <label class="field">종료<input type="time" id="endT" value="11:00" step="300"></label>
+    <label class="check"><input type="checkbox" id="allDay"> 하루 종일</label>
+    <div class="two" id="timeRow">
+      <label class="field">시작<select id="startT" class="timesel"></select></label>
+      <label class="field">종료<select id="endT" class="timesel"></select></label>
     </div>
     <label class="field">메모<textarea id="memo" placeholder="장소, 참고 사항 등"></textarea></label>
     <p class="err" id="formErr"></p>
@@ -268,12 +282,12 @@ textarea{resize:vertical;min-height:60px}
 </dialog>
 <dialog id="dlDialog">
   <form id="dlForm">
-    <h2>마감 등록</h2>
+    <h2 id="dlH">데드라인 등록</h2><input type="hidden" id="dlEditId">
     <label class="field">구성원<select id="dlOwner"><option value="은기">은기</option><option value="소현">소현</option><option value="예빈">예빈</option></select></label>
-    <label class="field">내용<input id="dlTitle" required maxlength="100" placeholder="예: 기말 레포트 제출, 학회 초록 마감"></label>
+    <label class="field">내용<input id="dlTitle" required maxlength="100" placeholder="예: 학회 초록 마감"></label>
     <div class="two">
-      <label class="field">마감일<input type="date" id="dlDate" required></label>
-      <label class="field">마감 시간 (선택)<input type="time" id="dlTime" step="300"></label>
+      <label class="field">데드라인 날짜<input class="dateinp" id="dlDate" readonly required placeholder="날짜 선택"></label>
+      <label class="field">시간 (선택)<select id="dlTime" class="timesel" data-none="1"></select></label>
     </div>
     <label class="field">메모<textarea id="dlMemo" placeholder="제출처, 분량 등"></textarea></label>
     <p class="err" id="dlErr"></p>
@@ -283,7 +297,7 @@ textarea{resize:vertical;min-height:60px}
 <dialog id="detail">
   <div class="detailname" id="detailTitle"></div>
   <div class="detailmeta" id="detailMeta"></div>
-  <div class="actions"><button class="danger" id="detailDelete" hidden>삭제</button><button id="closeDetail">닫기</button></div>
+  <div class="actions"><button class="danger" id="detailDelete" hidden>삭제</button><button id="detailEdit" hidden>수정</button><button id="closeDetail">닫기</button></div>
 </dialog>
 <dialog id="confirmDlg">
   <p id="confirmText" style="font-weight:700;font-size:15px"></p>
@@ -320,10 +334,10 @@ const COLS={events:{get:()=>items,set:v=>{items=v}},memos:{get:()=>memos,set:v=>
 const store={mode:'local',db:null,
   loadLocal(){for(const c in COLS){let v=[];try{v=JSON.parse(localStorage.getItem('geolab-'+c)||'[]')}catch(e){}COLS[c].set(Array.isArray(v)?v:[])}},
   saveLocal(){try{for(const c in COLS)localStorage.setItem('geolab-'+c,JSON.stringify(COLS[c].get()))}catch(e){}},
-  async add(col,obj){if(this.db){await this.db.collection(col).doc(obj.id).set(obj)}else{COLS[col].get().push(obj);this.saveLocal();renderAll()}},
+  async add(col,obj){if(this.db){await this.db.collection(col).doc(obj.id).set(obj)}else{const arr=COLS[col].get().filter(x=>x.id!==obj.id);arr.push(obj);COLS[col].set(arr);this.saveLocal();renderAll()}},
   async remove(col,id){if(this.db){await this.db.collection(col).doc(id).delete()}else{COLS[col].set(COLS[col].get().filter(x=>x.id!==id));this.saveLocal();renderAll()}}
 };
-function setSync(on,text){$('sync').classList.toggle('on',on);$('sync').lastChild.textContent=text;$('storeNotice').textContent=on?'일정·마감·메모는 구성원 모두에게 실시간으로 공유됩니다.':'공유 저장소에 연결되지 않아 이 브라우저에만 저장됩니다.'}
+function setSync(on,text){$('sync').classList.toggle('on',on);$('sync').lastChild.textContent=text;$('storeNotice').textContent=on?'일정·데드라인·메모는 구성원 모두에게 실시간으로 공유됩니다.':'공유 저장소에 연결되지 않아 이 브라우저에만 저장됩니다.'}
 async function initStore(){
   store.loadLocal();setSync(false,'이 브라우저에 저장');
   if(!window.claude||typeof window.claude.use!=='function')return;
@@ -352,9 +366,9 @@ let freeOn=false;
 
 function lanes(es){const sorted=es.slice().sort((a,b)=>a.s-b.s||b.e-a.e);const out=[];let group=[],end=-1;const flush=()=>{const ln=[];group.forEach(e=>{let i=ln.findIndex(x=>x<=e.s);if(i<0)i=ln.length;ln[i]=e.e;e.lane=i});group.forEach(e=>{e.total=ln.length;out.push(e)});group=[]};sorted.forEach(e=>{if(group.length&&e.s>=end){flush();end=-1}group.push(e);end=Math.max(end,e.e)});if(group.length)flush();return out}
 
-function openDetail(title,meta,delFn){$('detailTitle').textContent=title;$('detailMeta').textContent=meta;const del=$('detailDelete');del.hidden=!delFn;del.onclick=()=>{$('detail').close();delFn()};$('detail').showModal()}
+function openDetail(title,meta,delFn,editFn){$('detailTitle').textContent=title;$('detailMeta').textContent=meta;const del=$('detailDelete');del.hidden=!delFn;del.onclick=()=>{$('detail').close();delFn()};const ed=$('detailEdit');ed.hidden=!editFn;ed.onclick=()=>{$('detail').close();editFn()};$('detail').showModal()}
 function itemMeta(it){const end=it.endDate&&it.endDate>it.date?' – '+it.endDate:'';const t=timed(it)?` · ${it.start}–${it.end}`:' · 하루 종일';return `${label(it.person)} · ${it.kind||'일정'}\n${it.date}${end}${t}${it.memo?'\n\n'+it.memo:''}`}
-function showItem(it){openDetail(it.title,itemMeta(it),()=>askDelete(`'${it.title}' 일정을 삭제할까요?`,()=>store.remove('events',it.id)))}
+function showItem(it){openDetail(it.title,itemMeta(it),()=>askDelete(`'${it.title}' 일정을 삭제할까요?`,()=>store.remove('events',it.id)),()=>openAdd(null,it))}
 
 /* ---------- 주간 ---------- */
 function renderWeek(){
@@ -414,7 +428,7 @@ function renderMonth(){
 }
 function renderCal(){$('cal').classList.remove('month');view==='week'?renderWeek():renderMonth()}
 
-function renderLegend(){const l=$('legend');l.replaceChildren();const mk=(bg,t,bd)=>{const s=node('span');const b=node('b');b.style.background=bg;if(bd)b.style.boxShadow=bd;s.append(b,document.createTextNode(t));return s};l.append(mk('#e8f1fc','정규 수업','inset 3px 0 0 #517db5'),mk('#2f5fae','개인 일정'),mk('#16171a','연구실 전체'),mk('#fff','마감','inset 0 0 0 1.5px #5b8ee0'))}
+function renderLegend(){const l=$('legend');l.replaceChildren();const mk=(bg,t,bd)=>{const s=node('span');const b=node('b');b.style.background=bg;if(bd)b.style.boxShadow=bd;s.append(b,document.createTextNode(t));return s};l.append(mk('#e8f1fc','정규 수업','inset 3px 0 0 #517db5'),mk('#2f5fae','개인 일정'),mk('#16171a','연구실 전체'),mk('#fff','데드라인','inset 0 0 0 1.5px #5b8ee0'))}
 
 /* ---------- 일정 목록 ---------- */
 function renderNotes(){const list=$('notes');list.replaceChildren();const today=iso(new Date());
@@ -428,35 +442,45 @@ function renderNotes(){const list=$('notes');list.replaceChildren();const today=
     r.append(node('span','dot'),info,del);list.append(r)})}
 
 /* ---------- 공유 메모 ---------- */
+const memoColor=a=>people[a]&&a!=='공통'?people[a].color:a==='교수님'?'#16171a':'#b4b7bd';
 function renderMemos(){const box=$('memos');box.replaceChildren();const s=memos.slice().sort((a,b)=>(b.created||0)-(a.created||0));
   if(!s.length){const e=node('div','empty');e.append(node('strong','','아직 메모가 없어요'),node('span','','구성원 모두가 볼 수 있는 메모를 남겨 보세요.'));box.append(e);return}
-  s.forEach(m=>{const r=node('div','memo');const b=node('div','body2');const meta=node('div','meta2');const t=new Date(m.created||0);meta.append(node('b','',m.author||'익명'),node('span','',`${t.getMonth()+1}.${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}`));b.append(meta,node('p','',m.text));
+  s.forEach(m=>{const r=node('div','memo');const b=node('div','body2');const meta=node('div','meta2');const t=new Date(m.created||0);const dt=node('span','dot');dt.style.background=memoColor(m.author);meta.append(dt,node('b','',m.author||'익명'),node('span','',`${t.getMonth()+1}.${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}`));b.append(meta,node('p','',m.text));
     const del=node('button','remove','×');del.setAttribute('aria-label','메모 삭제');del.onclick=()=>askDelete('이 메모를 삭제할까요?',()=>store.remove('memos',m.id));r.append(b,del);box.append(r)})}
 $('memoForm').onsubmit=e=>{e.preventDefault();const text=$('memoText').value.trim();if(!text)return;store.add('memos',{id:'m'+Date.now()+Math.random().toString(36).slice(2,7),author:$('memoAuthor').value,text,created:Date.now()}).then(()=>{$('memoText').value=''}).catch(()=>setSync(false,'저장 실패 · 권한을 확인해 주세요'));try{localStorage.setItem('geolab-author',$('memoAuthor').value)}catch(e){}};
 try{const a=localStorage.getItem('geolab-author');if(a)$('memoAuthor').value=a}catch(e){}
 
-/* ---------- 마감 ---------- */
+/* ---------- 데드라인 ---------- */
 const dday=ds=>Math.round((parse(ds)-parse(iso(new Date())))/864e5);
-function showDl(d){openDetail(d.title,`${d.person} · 마감\n${d.due}${d.time?' '+d.time:''} (${dday(d.due)===0?'D-DAY':dday(d.due)>0?'D-'+dday(d.due):'D+'+(-dday(d.due))})${d.memo?'\n\n'+d.memo:''}`,()=>askDelete(`'${d.title}' 마감을 삭제할까요?`,()=>store.remove('deadlines',d.id)))}
-function dlChips(ds){return deadlines.filter(d=>d.due===ds&&active.has(d.person)).map(d=>{const b=node('button','chip dl',`마감 · ${d.time?d.time+' ':''}${d.title}`);paint(b,d.person);b.title=`${d.person} · 마감 · ${d.title}`;b.onclick=e=>{e.stopPropagation();showDl(d)};return b})}
+function showDl(d){openDetail(d.title,`${d.person} · 데드라인\n${d.due}${d.time?' '+d.time:''} (${dday(d.due)===0?'D-DAY':dday(d.due)>0?'D-'+dday(d.due):'D+'+(-dday(d.due))})${d.memo?'\n\n'+d.memo:''}`,()=>askDelete(`'${d.title}' 데드라인을 삭제할까요?`,()=>store.remove('deadlines',d.id)),()=>openDl(d))}
+function dlChips(ds){return deadlines.filter(d=>d.due===ds&&active.has(d.person)).map(d=>{const b=node('button','chip dl',`${d.person} · ${d.time?d.time+' ':''}${d.title}`);paint(b,d.person);b.title=`${d.person} · 데드라인 · ${d.title}`;b.onclick=e=>{e.stopPropagation();showDl(d)};return b})}
 function renderDeadlines(){const box=$('dls');box.replaceChildren();const today=iso(new Date());
   names.forEach(n=>{const g=node('div','dlgroup');const h=node('div','dlhead');paint(h,n);const up=deadlines.filter(d=>d.person===n&&d.due>=today).sort((a,b)=>a.due.localeCompare(b.due)||(a.time||'99').localeCompare(b.time||'99'));
     h.append(node('span','dot'),node('span','',n),node('span','',up.length?`${up.length}건`:''));g.append(h);
-    if(!up.length)g.append(node('div','dlnone','예정된 마감 없음'));
+    if(!up.length)g.append(node('div','dlnone','예정된 데드라인 없음'));
     up.forEach(d=>{const r=node('div','dlrow');const k=dday(d.due);const badge=node('span','dday'+(k<=3?' urgent':''),k===0?'D-DAY':'D-'+k);const t=node('div','t');const dt=parse(d.due);t.append(document.createTextNode(d.title),node('small','',`${dt.getMonth()+1}/${dt.getDate()}(${daynames[dow(dt)]})${d.time?' '+d.time:''}`));t.title='달력에서 보기';t.onclick=()=>{cursor=dt;renderCal();showDl(d)};
-      const del=node('button','remove','×');del.setAttribute('aria-label','마감 삭제');del.onclick=()=>askDelete(`'${d.title}' 마감을 삭제할까요?`,()=>store.remove('deadlines',d.id));r.append(badge,t,del);g.append(r)});
+      const del=node('button','remove','×');del.setAttribute('aria-label','데드라인 삭제');del.onclick=()=>askDelete(`'${d.title}' 데드라인을 삭제할까요?`,()=>store.remove('deadlines',d.id));r.append(badge,t,del);g.append(r)});
     box.append(g)})}
-$('addDl').onclick=()=>{$('dlForm').reset();$('dlErr').textContent='';$('dlDate').value=iso(new Date());try{const a=localStorage.getItem('geolab-author');if(names.includes(a))$('dlOwner').value=a}catch(e){}$('dlDialog').showModal();$('dlTitle').focus()};
+function openDl(d){$('dlForm').reset();$('dlErr').textContent='';$('dlEditId').value=d?d.id:'';$('dlH').textContent=d?'데드라인 수정':'데드라인 등록';
+  if(d){$('dlOwner').value=d.person;$('dlTitle').value=d.title;$('dlDate').value=d.due;$('dlTime').value=d.time||'';$('dlMemo').value=d.memo||''}
+  else{$('dlDate').value=iso(new Date());$('dlTime').value='';try{const a=localStorage.getItem('geolab-author');if(names.includes(a))$('dlOwner').value=a}catch(e){}}
+  $('dlDialog').showModal();$('dlTitle').focus()}
+$('addDl').onclick=()=>openDl();
 $('dlCancel').onclick=()=>$('dlDialog').close();
-$('dlForm').onsubmit=e=>{e.preventDefault();const title=$('dlTitle').value.trim(),due=$('dlDate').value;if(!title||!due){$('dlErr').textContent='내용과 마감일을 입력해 주세요.';return}
-  store.add('deadlines',{id:'d'+Date.now()+Math.random().toString(36).slice(2,7),person:$('dlOwner').value,title,due,time:$('dlTime').value||'',memo:$('dlMemo').value.trim(),created:Date.now()}).then(()=>$('dlDialog').close()).catch(()=>{$('dlErr').textContent='저장하지 못했어요. 편집 권한이 있는지 확인해 주세요.'})};
+$('dlForm').onsubmit=e=>{e.preventDefault();const title=$('dlTitle').value.trim(),due=$('dlDate').value;if(!title||!due){$('dlErr').textContent='내용과 날짜를 입력해 주세요.';return}
+  const old=deadlines.find(x=>x.id===$('dlEditId').value);
+  store.add('deadlines',{id:old?old.id:'d'+Date.now()+Math.random().toString(36).slice(2,7),person:$('dlOwner').value,title,due,time:$('dlTime').value||'',memo:$('dlMemo').value.trim(),created:old?old.created||Date.now():Date.now()}).then(()=>$('dlDialog').close()).catch(()=>{$('dlErr').textContent='저장하지 못했어요. 편집 권한이 있는지 확인해 주세요.'})};
 
 /* ---------- 대화상자 ---------- */
 let confirmFn=null;
 function askDelete(text,fn){$('confirmText').textContent=text;confirmFn=fn;$('confirmDlg').showModal()}
 $('confirmNo').onclick=()=>$('confirmDlg').close();
 $('confirmYes').onclick=()=>{$('confirmDlg').close();if(confirmFn)Promise.resolve(confirmFn()).catch(()=>setSync(false,'삭제 실패 · 권한을 확인해 주세요'));confirmFn=null};
-function openAdd(ds){$('noteForm').reset();$('formErr').textContent='';$('date').value=ds||iso(view==='week'&&!sameWeek(cursor,new Date())?monday(cursor):new Date());$('timeRow').hidden=true;try{const a=localStorage.getItem('geolab-author');if(a&&people[a])$('owner').value=a}catch(e){}$('noteDialog').showModal();$('subject').focus()}
+function openAdd(ds,it){$('noteForm').reset();$('formErr').textContent='';$('editId').value=it?it.id:'';$('noteH').textContent=it?'일정 수정':'일정 등록';
+  $('owner').value='공통';$('kind').value='답사';$('startT').value='10:00';$('endT').value='11:00';$('endDate').value='';
+  $('date').value=ds||iso(view==='week'&&!sameWeek(cursor,new Date())?monday(cursor):new Date());
+  if(it){$('owner').value=it.person;$('kind').value=it.kind;if(!$('kind').value)$('kind').value='기타';$('subject').value=it.title;$('date').value=it.date;$('endDate').value=it.endDate||'';$('memo').value=it.memo||'';$('allDay').checked=!timed(it);if(timed(it)){$('startT').value=it.start;$('endT').value=it.end;if(!$('startT').value)$('startT').value='10:00';if(!$('endT').value)$('endT').value='11:00'}}
+  $('timeRow').hidden=$('allDay').checked;$('noteDialog').showModal();$('subject').focus()}
 const sameWeek=(a,b)=>iso(monday(a))===iso(monday(b));
 $('allDay').onchange=()=>{$('timeRow').hidden=$('allDay').checked};
 $('add').onclick=()=>openAdd();
@@ -465,9 +489,25 @@ $('closeDetail').onclick=()=>$('detail').close();
 $('noteForm').onsubmit=e=>{e.preventDefault();const title=$('subject').value.trim(),date=$('date').value,endDate=$('endDate').value;
   if(!title||!date){$('formErr').textContent='제목과 날짜를 입력해 주세요.';return}
   if(endDate&&endDate<date){$('formErr').textContent='종료 날짜가 시작 날짜보다 빠릅니다.';return}
-  const it={id:'e'+Date.now()+Math.random().toString(36).slice(2,7),person:$('owner').value,kind:$('kind').value,date,endDate:endDate&&endDate>date?endDate:'',start:'',end:'',title,memo:$('memo').value.trim(),created:Date.now()};
+  const old=items.find(x=>x.id===$('editId').value);
+  const it={id:old?old.id:'e'+Date.now()+Math.random().toString(36).slice(2,7),person:$('owner').value,kind:$('kind').value,date,endDate:endDate&&endDate>date?endDate:'',start:'',end:'',title,memo:$('memo').value.trim(),created:old?old.created||Date.now():Date.now()};
   if(!$('allDay').checked){it.start=$('startT').value;it.end=$('endT').value;if(!it.start||!it.end||toMin(it.end)<=toMin(it.start)){$('formErr').textContent='종료 시간이 시작 시간보다 늦어야 해요.';return}}
   store.add('events',it).then(()=>{$('noteDialog').close();cursor=parse(date);render()}).catch(()=>{$('formErr').textContent='저장하지 못했어요. 편집 권한이 있는지 확인해 주세요.'})};
+
+/* ---------- 시간 선택 ---------- */
+document.querySelectorAll('.timesel').forEach(sel=>{if(sel.dataset.none){const o=node('option','','없음');o.value='';sel.append(o)}for(let m=6*60;m<24*60;m+=10){const o=node('option','',fmt(m));o.value=fmt(m);sel.append(o)}});
+/* ---------- 날짜 선택 (iframe에서도 동작하는 자체 달력) ---------- */
+const dp=node('div','dp');dp.hidden=true;let dpInput=null,dpMonth=null;
+function drawDp(){dp.replaceChildren();const y=dpMonth.getFullYear(),m=dpMonth.getMonth();const h=node('div','dph');const pv=node('button','','‹'),nx=node('button','','›');pv.type=nx.type='button';pv.onclick=()=>{dpMonth=new Date(y,m-1,1);drawDp()};nx.onclick=()=>{dpMonth=new Date(y,m+1,1);drawDp()};h.append(pv,node('span','',`${y}년 ${m+1}월`),nx);
+  const g=node('div','dpg');daynames.forEach(n=>g.append(node('span','',n)));const today=iso(new Date()),sel=dpInput.value;let d=monday(new Date(y,m,1));const stop=addDays(monday(new Date(y,m+1,0)),7);
+  for(;d<stop;d=addDays(d,1)){const ds=iso(d);const b=node('button',(d.getMonth()!==m?'o ':'')+(ds===today?'t ':'')+(ds===sel?'s':''),d.getDate());b.type='button';b.onclick=()=>{dpInput.value=ds;closeDp()};g.append(b)}
+  const f=node('div','dpf');const tb=node('button','','오늘');tb.type='button';tb.onclick=()=>{dpInput.value=today;closeDp()};f.append(tb);if(dpInput.dataset.optional){const cb=node('button','','선택 안 함');cb.type='button';cb.onclick=()=>{dpInput.value='';closeDp()};f.append(cb)}
+  dp.append(h,g,f)}
+function openDp(inp){dpInput=inp;dpMonth=inp.value?parse(inp.value):(inp.id==='endDate'&&$('date').value?parse($('date').value):new Date());const host=inp.closest('dialog');host.append(dp);const hr=host.getBoundingClientRect(),ir=inp.getBoundingClientRect();dp.style.top=(ir.bottom-hr.top+4)+'px';dp.style.left=Math.min(ir.left-hr.left,hr.width-262)+'px';dp.hidden=false;drawDp()}
+function closeDp(){dp.hidden=true;dpInput=null}
+document.querySelectorAll('.dateinp').forEach(inp=>{inp.addEventListener('click',e=>{e.preventDefault();dpInput===inp&&!dp.hidden?closeDp():openDp(inp)});inp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDp(inp)}if(e.key==='Escape'&&!dp.hidden){e.preventDefault();e.stopPropagation();closeDp()}})});
+document.addEventListener('mousedown',e=>{if(!dp.hidden&&!dp.contains(e.target)&&e.target!==dpInput)closeDp()});
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',closeDp));
 
 /* ---------- 탐색 ---------- */
 function setView(v){view=v;try{localStorage.setItem('geolab-view',v)}catch(e){}[...$('vtabs').children].forEach(b=>b.classList.toggle('active',b.dataset.view===v));render()}
