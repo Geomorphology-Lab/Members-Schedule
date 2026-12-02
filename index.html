@@ -121,7 +121,8 @@ p{margin:0}
 .note{border-top:1px solid #eef0f2;padding:11px 0;display:flex;gap:9px;align-items:start}
 .note:first-child{border-top:0}
 .note .dot{margin-top:6px}
-.note .info{flex:1;cursor:pointer}
+.note .info{flex:1;cursor:pointer;border-radius:6px}
+.note .info:hover b,.dlrow .t:hover{text-decoration:underline;text-underline-offset:3px}
 .note b{font-size:13px;display:block;overflow-wrap:anywhere}
 .note small{color:#80848b;font-size:11px}
 .note p{color:#5d626b;font-size:12px;overflow-wrap:anywhere;white-space:pre-wrap;margin-top:3px}
@@ -437,7 +438,7 @@ function renderNotes(){const list=$('notes');list.replaceChildren();const today=
   if(!f.length){const e=node('div','empty');e.append(node('strong','',tab==='past'?'지난 일정이 없어요':'등록된 일정이 없어요'),node('span','','+ 등록 버튼이나 달력 날짜를 눌러 추가해 보세요.'));list.append(e);return}
   f.forEach(n=>{const r=node('div','note');paint(r,n.person);const info=node('div','info');const d=parse(n.date);
     info.append(node('small','',`${label(n.person)} · ${n.kind||'일정'} · ${d.getMonth()+1}/${d.getDate()}(${daynames[dow(d)]})${n.endDate&&n.endDate>n.date?' ~ '+n.endDate.slice(5).replace('-','/'):''}${timed(n)?' '+n.start+'–'+n.end:''}`),node('b','',n.title));if(n.memo)info.append(node('p','',n.memo));
-    info.onclick=()=>{cursor=parse(n.date);renderCal()};info.title='달력에서 보기';
+    info.onclick=()=>{cursor=parse(n.date);renderCal();openAdd(null,n)};info.title='눌러서 수정';
     const del=node('button','remove','×');del.setAttribute('aria-label','일정 삭제');del.onclick=()=>askDelete(`'${n.title}' 일정을 삭제할까요?`,()=>store.remove('events',n.id));
     r.append(node('span','dot'),info,del);list.append(r)})}
 
@@ -458,7 +459,7 @@ function renderDeadlines(){const box=$('dls');box.replaceChildren();const today=
   names.forEach(n=>{const g=node('div','dlgroup');const h=node('div','dlhead');paint(h,n);const up=deadlines.filter(d=>d.person===n&&d.due>=today).sort((a,b)=>a.due.localeCompare(b.due)||(a.time||'99').localeCompare(b.time||'99'));
     h.append(node('span','dot'),node('span','',n),node('span','',up.length?`${up.length}건`:''));g.append(h);
     if(!up.length)g.append(node('div','dlnone','예정된 데드라인 없음'));
-    up.forEach(d=>{const r=node('div','dlrow');const k=dday(d.due);const badge=node('span','dday'+(k<=3?' urgent':''),k===0?'D-DAY':'D-'+k);const t=node('div','t');const dt=parse(d.due);t.append(document.createTextNode(d.title),node('small','',`${dt.getMonth()+1}/${dt.getDate()}(${daynames[dow(dt)]})${d.time?' '+d.time:''}`));t.title='달력에서 보기';t.onclick=()=>{cursor=dt;renderCal();showDl(d)};
+    up.forEach(d=>{const r=node('div','dlrow');const k=dday(d.due);const badge=node('span','dday'+(k<=3?' urgent':''),k===0?'D-DAY':'D-'+k);const t=node('div','t');const dt=parse(d.due);t.append(document.createTextNode(d.title),node('small','',`${dt.getMonth()+1}/${dt.getDate()}(${daynames[dow(dt)]})${d.time?' '+d.time:''}`));t.title='눌러서 수정';t.onclick=()=>{cursor=dt;renderCal();openDl(d)};
       const del=node('button','remove','×');del.setAttribute('aria-label','데드라인 삭제');del.onclick=()=>askDelete(`'${d.title}' 데드라인을 삭제할까요?`,()=>store.remove('deadlines',d.id));r.append(badge,t,del);g.append(r)});
     box.append(g)})}
 function openDl(d){$('dlForm').reset();$('dlErr').textContent='';$('dlEditId').value=d?d.id:'';$('dlH').textContent=d?'데드라인 수정':'데드라인 등록';
