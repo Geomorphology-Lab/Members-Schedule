@@ -190,6 +190,57 @@ textarea{resize:vertical;min-height:60px}
 @media(max-width:1120px){.layout{grid-template-columns:minmax(0,1fr) 290px}.wrap{padding:22px 18px}.bar{padding:14px}}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.side .memopanel{grid-column:1/-1}.sem{display:none}.wrap{padding:18px 12px}}
 @media(max-width:600px){.side{grid-template-columns:1fr}header{padding:0 14px;height:58px}.nav{height:58px}h1{font-size:24px}.datenav .label{font-size:14px}.switch{margin-left:0}}
+/* ---- 모바일: 에브리타임식 시간표 ---- */
+@media(max-width:600px){
+:root{--hour:50px}
+.brand strong{font-size:15px}
+.wrap{padding:16px 10px 28px}
+.intro{margin-bottom:14px}
+h1{font-size:22px}
+.sub{font-size:12px}
+.card{border-radius:16px}
+.bar{padding:12px 12px 10px}
+.barrow{gap:10px}
+.vtabs{width:100%}
+.vtabs button{flex:1;padding:8px 0}
+.datenav{width:100%}
+.datenav .label{flex:1;text-align:center;font-size:15px;margin:0}
+.filters{flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.person{padding:5px 10px;flex:none}
+.all,.switch{flex:none;white-space:nowrap}
+.cal{min-width:0}
+.head>div{padding:7px 0 6px;border-left:1.5px solid var(--daysep)}
+.head .dn{display:inline;font-size:11px;color:#6b6f76}
+.head .dd{font-size:11px;min-width:19px;height:19px;border-radius:10px;margin:0 0 0 3px;font-weight:700;color:#6b6f76}
+.head .hn{display:none}
+.head{border-bottom:1px solid #e1e3e6}
+.allday{min-height:22px;border-bottom:1px solid #e1e3e6}
+.allday>div{border-left:1.5px solid var(--daysep);padding:2px 1px}
+.allday>div:first-child{font-size:9px;padding-right:3px}
+.chip{font-size:9px;padding:1px 3px;border-radius:2px}
+.time{font-size:10px;color:#9a9da3}
+.time span{right:4px;background:transparent}
+.time span:first-child{transform:translateY(2px)}
+.day{border-left:1.5px solid var(--daysep);background-image:linear-gradient(to bottom,#e9eaed 1px,transparent 1px);background-size:100% var(--hour)}
+.day.we,.day.hol{background-color:#fff}
+.event{border:0;border-radius:0;background:var(--color);color:#fff;padding:3px 3px 2px;gap:1px;box-shadow:none}
+.event.personal{background:var(--deep)}
+.event .who{font-size:8px;opacity:.85;white-space:nowrap;overflow:hidden;letter-spacing:-.5px}
+.event strong{font-size:10px;line-height:1.25;letter-spacing:-.4px;word-break:break-all}
+.event .hours{display:none}
+.dim .event{opacity:.4}
+.nowline{height:1.5px}
+.foot{padding:10px 12px;font-size:10px}
+.legend{gap:8px}
+.mcell{min-height:68px;padding:3px 2px 4px;gap:1px}
+.mn{font-size:11px;min-width:19px;height:19px}
+.mhol{display:none}
+.more{font-size:9px}
+.month .mhead{font-size:11px}
+.month .mhead>div,.mcell{border-left-color:#e1e3e6}
+.month .mhead{border-bottom-color:#e1e3e6}
+}
 </style>
 </head>
 <body>
@@ -389,6 +440,8 @@ function itemsOn(ds){return items.filter(it=>visible(it)&&covers(it,ds)).sort((a
 function renderFilters(){const f=$('filters');f.replaceChildren();names.forEach(n=>{const b=node('button','person'+(active.has(n)?' on':''));paint(b,n);b.setAttribute('aria-pressed',active.has(n));b.append(node('span','dot'),node('span','',n));b.onclick=()=>{active.has(n)?active.delete(n):active.add(n);render()};f.append(b)});const all=node('button','all',active.size===3?'전체 해제':'전체 보기');all.onclick=()=>{active=active.size===3?new Set():new Set(names);render()};f.append(all);
   if(view==='week'){const sw=node('label','switch');const cb=node('input');cb.type='checkbox';cb.id='free';cb.checked=freeOn;cb.onchange=()=>{freeOn=cb.checked;renderCal()};sw.append(cb,document.createTextNode('공통 공강 보기'));f.append(sw)}}
 let freeOn=false;
+const mq=matchMedia('(max-width:600px)');let mobile=mq.matches;
+mq.addEventListener('change',()=>{mobile=mq.matches;renderCal()});
 
 function lanes(es){const sorted=es.slice().sort((a,b)=>a.s-b.s||b.e-a.e);const out=[];let group=[],end=-1;const flush=()=>{const ln=[];group.forEach(e=>{let i=ln.findIndex(x=>x<=e.s);if(i<0)i=ln.length;ln[i]=e.e;e.lane=i});group.forEach(e=>{e.total=ln.length;out.push(e)});group=[]};sorted.forEach(e=>{if(group.length&&e.s>=end){flush();end=-1}group.push(e);end=Math.max(end,e.e)});if(group.length)flush();return out}
 
@@ -402,30 +455,34 @@ function renderWeek(){
   const days=[...Array(7)].map((_,i)=>{const d=addDays(mon,i);return{d,ds:iso(d),i}});
   const end=addDays(mon,6);
   $('rangeLabel').replaceChildren(document.createTextNode(`${mon.getFullYear()}. ${mon.getMonth()+1}. ${mon.getDate()} – ${end.getMonth()+1}. ${end.getDate()}`));
+  const per0=days.map(({ds})=>classesOn(ds).length+itemsOn(ds).length+dlChips(ds).length);
+  const shown=days.filter(({i})=>!mobile||i<5||per0[5]+per0[6]>0);
+  const tmpl=mobile?`24px repeat(${shown.length},minmax(0,1fr))`:'';
   const head=node('div','cols head');head.append(node('div'));
-  days.forEach(({d,ds,i})=>{const c=node('div',(i>4?'we ':'')+(HOLIDAYS[ds]?'hol ':'')+(ds===today?'today':''));c.append(node('div','dn',daynames[i]),node('span','dd',d.getDate()));if(HOLIDAYS[ds])c.append(node('span','hn',HOLIDAYS[ds]));head.append(c)});
-  const per=days.map(({ds})=>{const its=itemsOn(ds);return{ds,cls:classesOn(ds),allday:its.filter(x=>!timed(x)),timed:its.filter(timed)}});
+  shown.forEach(({d,ds,i})=>{const c=node('div',(i>4?'we ':'')+(HOLIDAYS[ds]?'hol ':'')+(ds===today?'today':''));c.append(node('div','dn',daynames[i]),node('span','dd',d.getDate()));if(HOLIDAYS[ds])c.append(node('span','hn',HOLIDAYS[ds]));head.append(c)});
+  const per=shown.map(({ds})=>{const its=itemsOn(ds);return{ds,cls:classesOn(ds),allday:its.filter(x=>!timed(x)),timed:its.filter(timed)}});
   const ad=node('div','cols allday');ad.append(node('div','','종일'));
   per.forEach(p=>{const c=node('div');dlChips(p.ds).forEach(x=>c.append(x));p.allday.forEach(it=>{const b=node('button','chip'+(it.person==='공통'?' lab':''),it.title);paint(b,it.person);b.title=`${label(it.person)} · ${it.title}`;b.onclick=()=>showItem(it);c.append(b)});ad.append(c)});
   let lo=8*60,hi=20*60;per.forEach(p=>p.timed.forEach(it=>{lo=Math.min(lo,Math.floor(toMin(it.start)/60)*60);hi=Math.max(hi,Math.ceil(toMin(it.end)/60)*60)}));
   const span=hi-lo,H=span/60;
   const body=node('div','cols body');body.style.height=`calc(var(--hour)*${H})`;
   const pos=(el,s,e)=>{el.style.top=((s-lo)/span*100)+'%';el.style.height=`calc(${(e-s)/span*100}% - 2px)`};
-  const t=node('div','time');for(let h=lo/60;h<hi/60;h++){const a=node('span','',fmt(h*60));a.style.top=((h*60-lo)/span*100)+'%';t.append(a)}body.append(t);
-  per.forEach((p,i)=>{
+  const t=node('div','time');for(let h=lo/60;h<hi/60;h++){const a=node('span','',mobile?String(h%12||12):fmt(h*60));a.style.top=((h*60-lo)/span*100)+'%';t.append(a)}body.append(t);
+  per.forEach((p,k)=>{const i=shown[k].i;
     const col=node('div','day'+(i>4?' we':'')+(HOLIDAYS[p.ds]?' hol':''));
     const blocks=[...p.cls.map(c=>({s:c.start,e:c.end,c})),...p.timed.map(it=>({s:toMin(it.start),e:toMin(it.end),it}))];
     if(freeOn){col.classList.add('dim');const busy=blocks.concat(p.allday.length?[]:[]).slice().sort((a,b)=>a.s-b.s);let cur=null;const merged=[];busy.forEach(b=>{if(cur&&b.s<=cur.e)cur.e=Math.max(cur.e,b.e);else{cur={s:b.s,e:b.e};merged.push(cur)}});merged.forEach(m=>{const z=node('div','busy');pos(z,m.s,m.e);z.style.height=((m.e-m.s)/span*100)+'%';col.append(z)})}
     lanes(blocks).forEach(b=>{
       const isC=!!b.c,who=isC?b.c.person:b.it.person,title=isC?b.c.title:b.it.title;
       const el=node('button','event'+(isC?'':(who==='공통'?' lab':' personal')));paint(el,who);pos(el,b.s,b.e);
-      el.style.left=`calc(${b.lane/b.total*100}% + 2px)`;el.style.width=`calc(${100/b.total}% - 4px)`;
+      const g=mobile?1:2;el.style.left=`calc(${b.lane/b.total*100}% + ${g/2}px)`;el.style.width=`calc(${100/b.total}% - ${g}px)`;
       el.title=`${label(who)} · ${title} · ${fmt(b.s)}–${fmt(b.e)}`;el.setAttribute('aria-label',el.title);
-      if(b.e-b.s<=20){el.classList.add('short');el.textContent=title}else el.append(node('span','who',isC?who:`${label(who)} · ${b.it.kind||'일정'}`),node('strong','',title),node('span','hours',`${fmt(b.s)}–${fmt(b.e)}`));
+      if(mobile){el.append(node('span','who',who==='공통'?'전체':who))}else if(b.e-b.s<=20){el.classList.add('short');el.textContent=title}else el.append(...(mobile&&b.total>1?[]:[node('span','who',isC||mobile?(who==='공통'?'전체':who):`${label(who)} · ${b.it.kind||'일정'}`)]),node('strong','',title),node('span','hours',`${fmt(b.s)}–${fmt(b.e)}`));
       el.onclick=()=>isC?openDetail(title,`${who} · 정규 수업\n매주 ${daynames[b.c.day]}요일 ${fmt(b.s)}–${fmt(b.e)}\n학기 기간 ${SEMESTER.start} ~ ${SEMESTER.end}`,null):showItem(b.it);
       col.append(el)});
     if(p.ds===today){const n=new Date(),m=n.getHours()*60+n.getMinutes();if(m>=lo&&m<=hi){const l=node('div','nowline');l.style.top=((m-lo)/span*100)+'%';col.append(l)}}
     body.append(col)});
+  if(tmpl)[head,ad,body].forEach(x=>x.style.gridTemplateColumns=tmpl);
   cal.append(head,ad,body);
   const ncls=per.reduce((a,p)=>a+p.cls.length,0),nit=new Set(per.flatMap(p=>[...p.allday,...p.timed].map(x=>x.id))).size;
   $('footnote').textContent=`${active.size} / 3명 표시 · 수업 ${ncls}개 · 일정 ${nit}개${freeOn?' · 흰 칸이 표시 중인 구성원의 공통 공강':''}`;
@@ -452,9 +509,9 @@ function renderMonth(){
   const n=items.filter(it=>visible(it)&&it.date<=iso(last)&&(it.endDate||it.date)>=iso(first)).length;
   $('footnote').textContent=`${m+1}월 일정 ${n}개 · 날짜 칸을 누르면 바로 등록, 숫자를 누르면 주간 시간표로 이동`;
 }
-function renderCal(){$('cal').classList.remove('month');view==='week'?renderWeek():renderMonth()}
+function renderCal(){renderLegend();$('cal').classList.remove('month');view==='week'?renderWeek():renderMonth()}
 
-function renderLegend(){const l=$('legend');l.replaceChildren();const mk=(bg,t,bd)=>{const s=node('span');const b=node('b');b.style.background=bg;if(bd)b.style.boxShadow=bd;s.append(b,document.createTextNode(t));return s};l.append(mk('#e8f1fc','정규 수업','inset 3px 0 0 #517db5'),mk('#2f5fae','개인 일정'),mk('#16171a','연구실 전체'),mk('#fff','데드라인','inset 0 0 0 1.5px #5b8ee0'))}
+function renderLegend(){const l=$('legend');l.replaceChildren();const mk=(bg,t,bd)=>{const s=node('span');const b=node('b');b.style.background=bg;if(bd)b.style.boxShadow=bd;s.append(b,document.createTextNode(t));return s};l.append(mobile?mk('#5b8ee0','정규 수업'):mk('#e8f1fc','정규 수업','inset 3px 0 0 #517db5'),mk('#2f5fae','개인 일정'),mk('#16171a','연구실 전체'),mk('#fff','데드라인','inset 0 0 0 1.5px #5b8ee0'))}
 
 /* ---------- 일정 목록 ---------- */
 function renderNotes(){const list=$('notes');list.replaceChildren();const today=iso(new Date());
