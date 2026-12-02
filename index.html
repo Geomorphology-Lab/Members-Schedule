@@ -229,6 +229,7 @@ h1{font-size:22px}
 .event .who{font-size:8px;opacity:.85;white-space:nowrap;overflow:hidden}
 .event strong{font-size:10px;line-height:1.25;letter-spacing:-.4px;word-break:break-all}
 .event .hours{display:none}
+.event.nameonly{display:block;padding:3px 0 0;text-align:center;font-size:9px;font-weight:700;line-height:1.2;white-space:nowrap;letter-spacing:-.6px;overflow:hidden}
 .dim .event{opacity:.4}
 .nowline{height:1.5px}
 .foot{padding:10px 12px;font-size:10px}
@@ -477,7 +478,7 @@ function renderWeek(){
       const el=node('button','event'+(isC?'':(who==='공통'?' lab':' personal')));paint(el,who);pos(el,b.s,b.e);
       const g=mobile?1:2;el.style.left=`calc(${b.lane/b.total*100}% + ${g/2}px)`;el.style.width=`calc(${100/b.total}% - ${g}px)`;
       el.title=`${label(who)} · ${title} · ${fmt(b.s)}–${fmt(b.e)}`;el.setAttribute('aria-label',el.title);
-      if(b.e-b.s<=20){el.classList.add('short');el.textContent=title}else el.append(...(mobile&&b.total>1?[]:[node('span','who',isC||mobile?(who==='공통'?'전체':who):`${label(who)} · ${b.it.kind||'일정'}`)]),node('strong','',title),node('span','hours',`${fmt(b.s)}–${fmt(b.e)}`));
+      if(mobile&&b.total>1){el.classList.add('nameonly');el.textContent=who==='공통'?'전체':who}else if(b.e-b.s<=20){el.classList.add('short');el.textContent=title}else el.append(...(mobile&&b.total>1?[]:[node('span','who',isC||mobile?(who==='공통'?'전체':who):`${label(who)} · ${b.it.kind||'일정'}`)]),node('strong','',title),node('span','hours',`${fmt(b.s)}–${fmt(b.e)}`));
       el.onclick=()=>isC?openDetail(title,`${who} · 정규 수업\n매주 ${daynames[b.c.day]}요일 ${fmt(b.s)}–${fmt(b.e)}\n학기 기간 ${SEMESTER.start} ~ ${SEMESTER.end}`,null):showItem(b.it);
       col.append(el)});
     if(p.ds===today){const n=new Date(),m=n.getHours()*60+n.getMinutes();if(m>=lo&&m<=hi){const l=node('div','nowline');l.style.top=((m-lo)/span*100)+'%';col.append(l)}}
