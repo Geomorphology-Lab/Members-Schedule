@@ -15,24 +15,25 @@
 `main` 브랜치에 push 되면 `.github/workflows/pages.yml`이 자동으로 배포합니다.
 (Settings → Pages → Source: **GitHub Actions**)
 
-## 공유 저장 설정 (Firebase Firestore, 무료)
-1. https://console.firebase.google.com 에서 프로젝트 만들기 (Google Analytics는 꺼도 됨)
-2. 빌드 → **Firestore Database** → 데이터베이스 만들기 → 위치 `asia-northeast3 (서울)` → **프로덕션 모드**
-3. Firestore → **규칙** 탭에 아래 내용 붙여넣고 게시
-4. 프로젝트 설정(톱니바퀴) → 내 앱 → 웹 앱(`</>`) 추가 → 표시되는 `firebaseConfig` 값을
-   `index.html`의 `FIREBASE_CONFIG`에 붙여넣기 (공개되어도 되는 값)
+## 공유 저장 설정 (Supabase, 무료)
+1. Supabase에서 새 프로젝트 만들기 (Region: Northeast Asia (Seoul))
+2. **SQL Editor**에서 아래 SQL 실행
+3. **Project Settings → API**(또는 API Keys)에서 `Project URL`과 `anon public` 키(또는 `sb_publishable_…` 키)를
+   `index.html`의 `SUPABASE`에 붙여넣기 (공개되어도 되는 값. `service_role`/secret 키는 절대 넣지 말 것)
 
+```sql
+create table if not exists events    (id text primary key, data jsonb not null, updated_at timestamptz default now());
+create table if not exists memos     (id text primary key, data jsonb not null, updated_at timestamptz default now());
+create table if not exists deadlines (id text primary key, data jsonb not null, updated_at timestamptz default now());
+
+alter table events    enable row level security;
+alter table memos     enable row level security;
+alter table deadlines enable row level security;
+
+create policy "lab access" on events    for all to anon, authenticated using (true) with check (true);
+create policy "lab access" on memos     for all to anon, authenticated using (true) with check (true);
+create policy "lab access" on deadlines for all to anon, authenticated using (true) with check (true);
+
+alter publication supabase_realtime add table events, memos, deadlines;
 ```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /{col}/{id} {
-      allow read, delete: if col in ['events', 'memos', 'deadlines'];
-      allow create, update: if col in ['events', 'memos', 'deadlines']
-        && request.resource.data.id == id
-        && request.resource.data.size() <= 15;
-    }
-  }
-}
-```
-주의: 이 규칙은 사이트 주소를 아는 사람은 누구나 읽고 쓸 수 있습니다. 필요하면 나중에 구성원 Google 로그인으로 제한할 수 있습니다.
+주의: 이 정책은 사이트 주소를 아는 사람은 누구나 읽고 쓸 수 있습니다. 필요하면 나중에 로그인으로 제한할 수 있습니다.
