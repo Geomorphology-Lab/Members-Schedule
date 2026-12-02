@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--ink:#16171a;--accent:#111;--muted:#7d8188;--line:#e6e8eb;--grid:#eceef1;--sep:#a9adb4;--bg:#f6f7f8;--hour:54px;--hol:#d6362b}
+:root{color-scheme:light;--ink:#16171a;--accent:#111;--muted:#7d8188;--line:#e6e8eb;--grid:#eceef1;--sep:#a9adb4;--daysep:#5c6067;--bg:#f6f7f8;--hour:54px;--hol:#d6362b}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 'Noto Sans KR','Noto Sans',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip}
@@ -52,7 +52,7 @@ p{margin:0}
 .cal{min-width:760px}
 .cols{display:grid;grid-template-columns:52px repeat(5,minmax(0,1fr)) repeat(2,minmax(0,.62fr))}
 .head{border-bottom:1px solid var(--sep);text-align:center}
-.head>div{padding:8px 2px 7px;border-left:1px solid var(--sep)}
+.head>div{padding:8px 2px 7px;border-left:2px solid var(--daysep)}
 .head>div:first-child{border-left:0}
 .head .dn{font-size:12px;font-weight:700;color:#55595f}
 .head .dd{font-size:15px;font-weight:800;display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:14px;margin-top:1px}
@@ -62,7 +62,7 @@ p{margin:0}
 .head .today.hol .dd{color:#fff}
 .head .hn{display:block;font-size:10px;color:var(--hol);font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .allday{border-bottom:1px solid var(--sep);min-height:30px}
-.allday>div{border-left:1px solid var(--sep);padding:3px;display:flex;flex-direction:column;gap:2px}
+.allday>div{border-left:2px solid var(--daysep);padding:3px;display:flex;flex-direction:column;gap:2px}
 .allday>div:first-child{border-left:0;font-size:10px;color:var(--muted);align-items:end;justify-content:center;padding-right:8px}
 .chip{border:0;border-radius:4px;background:var(--color);color:#fff;font-size:11px;font-weight:700;text-align:left;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
 .chip.lab{background:#16171a;color:#fff}
@@ -71,7 +71,7 @@ p{margin:0}
 .time{position:relative;color:#8a8e95;font-size:11px;font-variant-numeric:tabular-nums}
 .time span{position:absolute;right:8px;transform:translateY(-50%);background:#fff;padding:0 2px}
 .time span:first-child{transform:translateY(2px)}
-.day{position:relative;border-left:1px solid var(--sep);background-image:linear-gradient(to bottom,#e3e5e8 1px,transparent 1px),linear-gradient(to bottom,#f3f4f5 1px,transparent 1px);background-size:100% var(--hour),100% calc(var(--hour)/2)}
+.day{position:relative;border-left:2px solid var(--daysep);background-image:linear-gradient(to bottom,#e3e5e8 1px,transparent 1px),linear-gradient(to bottom,#f3f4f5 1px,transparent 1px);background-size:100% var(--hour),100% calc(var(--hour)/2)}
 .day.we{background-color:#fbfbfc}
 .day.hol{background-color:#fdf6f5}
 .busy{position:absolute;left:0;right:0;background:#25282e;opacity:.36;pointer-events:none}
