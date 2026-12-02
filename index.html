@@ -464,7 +464,7 @@ function renderDeadlines(){const box=$('dls');box.replaceChildren();const today=
     box.append(g)})}
 function openDl(d){$('dlForm').reset();$('dlErr').textContent='';$('dlEditId').value=d?d.id:'';$('dlH').textContent=d?'데드라인 수정':'데드라인 등록';
   if(d){$('dlOwner').value=d.person;$('dlTitle').value=d.title;$('dlDate').value=d.due;$('dlTime').value=d.time||'';$('dlMemo').value=d.memo||''}
-  else{$('dlDate').value=iso(new Date());$('dlTime').value='';try{const a=localStorage.getItem('geolab-author');if(names.includes(a))$('dlOwner').value=a}catch(e){}}
+  else{$('dlDate').value=iso(new Date());$('dlTime').value='';$('dlOwner').value='은기'}
   $('dlDialog').showModal();$('dlTitle').focus()}
 $('addDl').onclick=()=>openDl();
 $('dlCancel').onclick=()=>$('dlDialog').close();
