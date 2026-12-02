@@ -11,9 +11,8 @@
 - claude.ai 아티팩트로 열면 공유 DB에 저장되어 구성원 모두에게 실시간 공유됩니다.
 - GitHub Pages 등 일반 정적 호스팅에서는 각 브라우저(localStorage)에만 저장됩니다.
 
-## 일반 웹사이트 배포 (GitHub Pages)
-`main` 브랜치에 push 되면 `.github/workflows/pages.yml`이 자동으로 배포합니다.
-(Settings → Pages → Source: **GitHub Actions**)
+## 일반 웹사이트 배포 (Cloudflare Pages)
+Cloudflare Pages에 이 저장소를 연결 (빌드 명령 없음, 출력 디렉터리 비움). 연결된 브랜치에 push 하면 자동 배포됩니다.
 
 ## 공유 저장 설정 (Supabase, 무료)
 1. Supabase에서 새 프로젝트 만들기 (Region: Northeast Asia (Seoul))
