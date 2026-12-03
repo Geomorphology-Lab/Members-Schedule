@@ -81,7 +81,7 @@ p{margin:0}
 .event.lab{background:#16171a;border-left-color:#16171a;color:#fff}
 .event.short{padding:0 4px;display:block;font-size:9px;line-height:12px;white-space:nowrap;text-overflow:ellipsis;font-weight:700}
 .event:hover{filter:brightness(.94);z-index:3}
-.event .who{font-size:10px;font-weight:700;opacity:.9}
+.event .who{font-size:10px;font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden}
 .event strong{font-size:12px;line-height:1.3;font-weight:700;overflow-wrap:anywhere;letter-spacing:-.3px}
 .event .hours{font-size:10px;font-variant-numeric:tabular-nums;opacity:.85;white-space:nowrap}
 .nowline{position:absolute;left:0;right:0;height:2px;background:var(--hol);z-index:4;pointer-events:none}
@@ -229,6 +229,8 @@ h1{font-size:22px}
 .event .who{font-size:8px;opacity:.85;white-space:nowrap;overflow:hidden;letter-spacing:-.5px}
 .event strong{font-size:10px;line-height:1.25;letter-spacing:-.4px;word-break:break-all}
 .event .hours{display:none}
+.event.tight{padding:3px 1px 2px}
+.event.tight .who{font-size:7px;letter-spacing:-.8px;opacity:1;text-overflow:clip}
 .dim .event{opacity:.4}
 .nowline{height:1.5px}
 .foot{padding:10px 12px;font-size:10px}
@@ -314,7 +316,7 @@ h1{font-size:22px}
   <form id="noteForm">
     <h2 id="noteH">일정 등록</h2><input type="hidden" id="editId">
     <div class="two">
-      <label class="field">구성원<select id="owner"><option value="공통">전체</option><option value="은기">은기</option><option value="소현">소현</option><option value="예빈">예빈</option></select></label>
+      <label class="field">구성원<select id="owner"><option value="공통">전체</option><option value="은기">은기</option><option value="소현">소현</option><option value="예빈">예빈</option><option value="교수님">교수님</option></select></label>
       <label class="field">분류<select id="kind"><option>시험</option><option>답사</option><option>학회</option><option>출장</option><option>랩미팅</option><option>기타</option></select></label>
     </div>
     <label class="field">제목<input id="subject" required maxlength="100" placeholder="예: 기말고사, 학회 출장, 랩미팅"></label>
@@ -365,9 +367,10 @@ const SEMESTER={start:'2026-09-01',end:'2026-12-21'};
    비어 있으면 일반 웹사이트에서는 각 브라우저에만 저장됩니다. */
 const SUPABASE={url:'https://whbtokrqtzwmkkwbtosl.supabase.co',key:'sb_publishable_UmVux4LkdRlLUBBxftSbAg_GVE0Ahal'};
 const HOLIDAYS={'2026-08-15':'광복절','2026-08-17':'대체공휴일','2026-09-24':'추석','2026-09-25':'추석','2026-09-26':'추석','2026-10-03':'개천절','2026-10-05':'대체공휴일','2026-10-09':'한글날','2026-12-25':'성탄절','2027-01-01':'신정','2027-02-06':'설날','2027-02-07':'설날','2027-02-08':'설날','2027-02-09':'대체공휴일','2027-03-01':'삼일절'};
-const classes=[{"person":"은기","day":2,"start":540,"end":705,"title":"디지털트윈과기후변화"},{"person":"은기","day":1,"start":780,"end":945,"title":"고수문학"},{"person":"은기","day":3,"start":780,"end":945,"title":"기후과학"},{"person":"소현","day":0,"start":630,"end":705,"title":"오픈소스지리정보시스템"},{"person":"소현","day":2,"start":630,"end":705,"title":"오픈소스지리정보시스템"},{"person":"소현","day":0,"start":720,"end":795,"title":"자연재해분석"},{"person":"소현","day":2,"start":720,"end":795,"title":"자연재해분석"},{"person":"소현","day":0,"start":990,"end":1065,"title":"도시지리학"},{"person":"소현","day":2,"start":990,"end":1065,"title":"도시지리학"},{"person":"소현","day":3,"start":810,"end":1035,"title":"분석화학실험"},{"person":"소현","day":4,"start":540,"end":765,"title":"유기화학실험"},{"person":"예빈","day":0,"start":630,"end":705,"title":"기후학"},{"person":"예빈","day":2,"start":630,"end":705,"title":"기후학"},{"person":"예빈","day":0,"start":780,"end":945,"title":"응급처치및전문관리론"},{"person":"예빈","day":1,"start":780,"end":885,"title":"지리정보기술의적용"},{"person":"예빈","day":3,"start":780,"end":885,"title":"지리정보기술의적용"},{"person":"예빈","day":1,"start":900,"end":975,"title":"시공간정보의이해"},{"person":"예빈","day":3,"start":900,"end":975,"title":"시공간정보의이해"},{"person":"예빈","day":2,"start":720,"end":885,"title":"세계와시민"}];
-const people={은기:{color:'#5b8ee0',deep:'#2f5fae',line:'#517db5',pale:'#e8f1fc',dark:'#294c78'},소현:{color:'#ec6f9a',deep:'#b83c69',line:'#d76e91',pale:'#fcecf2',dark:'#964160'},예빈:{color:'#45b086',deep:'#237a58',line:'#5a9b85',pale:'#e8f5ef',dark:'#326956'},공통:{color:'#16171a',deep:'#16171a',line:'#16171a',pale:'#16171a',dark:'#fff'}};
-const names=['은기','소현','예빈'];
+const classes=[{"person":"교수님","day":0,"start":630,"end":705,"title":"빅뱅에서문명까지"},{"person":"교수님","day":2,"start":630,"end":705,"title":"빅뱅에서문명까지"},{"person":"교수님","day":0,"start":720,"end":795,"title":"자연재해분석"},{"person":"교수님","day":2,"start":720,"end":795,"title":"자연재해분석"},{"person":"은기","day":2,"start":540,"end":705,"title":"디지털트윈과기후변화"},{"person":"은기","day":1,"start":780,"end":945,"title":"고수문학"},{"person":"은기","day":3,"start":780,"end":945,"title":"기후과학"},{"person":"소현","day":0,"start":630,"end":705,"title":"오픈소스지리정보시스템"},{"person":"소현","day":2,"start":630,"end":705,"title":"오픈소스지리정보시스템"},{"person":"소현","day":0,"start":720,"end":795,"title":"자연재해분석"},{"person":"소현","day":2,"start":720,"end":795,"title":"자연재해분석"},{"person":"소현","day":0,"start":990,"end":1065,"title":"도시지리학"},{"person":"소현","day":2,"start":990,"end":1065,"title":"도시지리학"},{"person":"소현","day":3,"start":810,"end":1035,"title":"분석화학실험"},{"person":"소현","day":4,"start":540,"end":765,"title":"유기화학실험"},{"person":"예빈","day":0,"start":630,"end":705,"title":"기후학"},{"person":"예빈","day":2,"start":630,"end":705,"title":"기후학"},{"person":"예빈","day":0,"start":780,"end":945,"title":"응급처치및전문관리론"},{"person":"예빈","day":1,"start":780,"end":885,"title":"지리정보기술의적용"},{"person":"예빈","day":3,"start":780,"end":885,"title":"지리정보기술의적용"},{"person":"예빈","day":1,"start":900,"end":975,"title":"시공간정보의이해"},{"person":"예빈","day":3,"start":900,"end":975,"title":"시공간정보의이해"},{"person":"예빈","day":2,"start":720,"end":885,"title":"세계와시민"}];
+const people={은기:{color:'#5b8ee0',deep:'#2f5fae',line:'#517db5',pale:'#e8f1fc',dark:'#294c78'},소현:{color:'#ec6f9a',deep:'#b83c69',line:'#d76e91',pale:'#fcecf2',dark:'#964160'},예빈:{color:'#45b086',deep:'#237a58',line:'#5a9b85',pale:'#e8f5ef',dark:'#326956'},교수님:{color:'#3d4047',deep:'#1f2125',line:'#3d4047',pale:'#ebecee',dark:'#25272c'},공통:{color:'#16171a',deep:'#16171a',line:'#16171a',pale:'#16171a',dark:'#fff'}};
+const names=['은기','소현','예빈','교수님'];
+const students=['은기','소현','예빈'];
 const daynames=['월','화','수','목','금','토','일'];
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -437,7 +440,7 @@ function classesOn(ds){if(!inSem(ds)||HOLIDAYS[ds])return[];const d=dow(parse(ds
 function itemsOn(ds){return items.filter(it=>visible(it)&&covers(it,ds)).sort((a,b)=>(a.person==='공통'?-1:0)-(b.person==='공통'?-1:0)||(a.start||'').localeCompare(b.start||''))}
 
 /* ---------- 필터 ---------- */
-function renderFilters(){const f=$('filters');f.replaceChildren();names.forEach(n=>{const b=node('button','person'+(active.has(n)?' on':''));paint(b,n);b.setAttribute('aria-pressed',active.has(n));b.append(node('span','dot'),node('span','',n));b.onclick=()=>{active.has(n)?active.delete(n):active.add(n);render()};f.append(b)});const all=node('button','all',active.size===3?'전체 해제':'전체 보기');all.onclick=()=>{active=active.size===3?new Set():new Set(names);render()};f.append(all);
+function renderFilters(){const f=$('filters');f.replaceChildren();names.forEach(n=>{const b=node('button','person'+(active.has(n)?' on':''));paint(b,n);b.setAttribute('aria-pressed',active.has(n));b.append(node('span','dot'),node('span','',n));b.onclick=()=>{active.has(n)?active.delete(n):active.add(n);render()};f.append(b)});const all=node('button','all',active.size===names.length?'전체 해제':'전체 보기');all.onclick=()=>{active=active.size===names.length?new Set():new Set(names);render()};f.append(all);
   if(view==='week'){const sw=node('label','switch');const cb=node('input');cb.type='checkbox';cb.id='free';cb.checked=freeOn;cb.onchange=()=>{freeOn=cb.checked;renderCal()};sw.append(cb,document.createTextNode('공통 공강 보기'));f.append(sw)}}
 let freeOn=false;
 const mq=matchMedia('(max-width:600px)');let mobile=mq.matches;
@@ -477,7 +480,7 @@ function renderWeek(){
       const el=node('button','event'+(isC?'':(who==='공통'?' lab':' personal')));paint(el,who);pos(el,b.s,b.e);
       const g=mobile?1:2;el.style.left=`calc(${b.lane/b.total*100}% + ${g/2}px)`;el.style.width=`calc(${100/b.total}% - ${g}px)`;
       el.title=`${label(who)} · ${title} · ${fmt(b.s)}–${fmt(b.e)}`;el.setAttribute('aria-label',el.title);
-      if(mobile){el.append(node('span','who',who==='공통'?'전체':who))}else if(b.e-b.s<=20){el.classList.add('short');el.textContent=title}else el.append(...(mobile&&b.total>1?[]:[node('span','who',isC||mobile?(who==='공통'?'전체':who):`${label(who)} · ${b.it.kind||'일정'}`)]),node('strong','',title),node('span','hours',`${fmt(b.s)}–${fmt(b.e)}`));
+      if(mobile){if(b.total>=3)el.classList.add('tight');el.append(node('span','who',who==='공통'?'전체':who==='교수님'?'교수':who))}else if(b.e-b.s<=20){el.classList.add('short');el.textContent=title}else el.append(...(mobile&&b.total>1?[]:[node('span','who',isC||mobile?(who==='공통'?'전체':who):`${label(who)} · ${b.it.kind||'일정'}`)]),node('strong','',title),node('span','hours',`${fmt(b.s)}–${fmt(b.e)}`));
       el.onclick=()=>isC?openDetail(title,`${who} · 정규 수업\n매주 ${daynames[b.c.day]}요일 ${fmt(b.s)}–${fmt(b.e)}\n학기 기간 ${SEMESTER.start} ~ ${SEMESTER.end}`,null):showItem(b.it);
       col.append(el)});
     if(p.ds===today){const n=new Date(),m=n.getHours()*60+n.getMinutes();if(m>=lo&&m<=hi){const l=node('div','nowline');l.style.top=((m-lo)/span*100)+'%';col.append(l)}}
@@ -485,7 +488,7 @@ function renderWeek(){
   if(tmpl)[head,ad,body].forEach(x=>x.style.gridTemplateColumns=tmpl);
   cal.append(head,ad,body);
   const ncls=per.reduce((a,p)=>a+p.cls.length,0),nit=new Set(per.flatMap(p=>[...p.allday,...p.timed].map(x=>x.id))).size;
-  $('footnote').textContent=`${active.size} / 3명 표시 · 수업 ${ncls}개 · 일정 ${nit}개${freeOn?' · 흰 칸이 표시 중인 구성원의 공통 공강':''}`;
+  $('footnote').textContent=`${active.size} / ${names.length}명 표시 · 수업 ${ncls}개 · 일정 ${nit}개${freeOn?' · 흰 칸이 표시 중인 구성원의 공통 공강':''}`;
 }
 
 /* ---------- 월간 ---------- */
@@ -538,7 +541,7 @@ const dday=ds=>Math.round((parse(ds)-parse(iso(new Date())))/864e5);
 function showDl(d){openDetail(d.title,`${d.person} · 데드라인\n${d.due}${d.time?' '+d.time:''} (${dday(d.due)===0?'D-DAY':dday(d.due)>0?'D-'+dday(d.due):'D+'+(-dday(d.due))})${d.memo?'\n\n'+d.memo:''}`,()=>askDelete(`'${d.title}' 데드라인을 삭제할까요?`,()=>store.remove('deadlines',d.id)),()=>openDl(d))}
 function dlChips(ds){return deadlines.filter(d=>d.due===ds&&active.has(d.person)).map(d=>{const b=node('button','chip dl',`${d.person} · ${d.time?d.time+' ':''}${d.title}`);paint(b,d.person);b.title=`${d.person} · 데드라인 · ${d.title}`;b.onclick=e=>{e.stopPropagation();showDl(d)};return b})}
 function renderDeadlines(){const box=$('dls');box.replaceChildren();const today=iso(new Date());
-  names.forEach(n=>{const g=node('div','dlgroup');const h=node('div','dlhead');paint(h,n);const up=deadlines.filter(d=>d.person===n&&d.due>=today).sort((a,b)=>a.due.localeCompare(b.due)||(a.time||'99').localeCompare(b.time||'99'));
+  students.forEach(n=>{const g=node('div','dlgroup');const h=node('div','dlhead');paint(h,n);const up=deadlines.filter(d=>d.person===n&&d.due>=today).sort((a,b)=>a.due.localeCompare(b.due)||(a.time||'99').localeCompare(b.time||'99'));
     h.append(node('span','dot'),node('span','',n),node('span','',up.length?`${up.length}건`:''));g.append(h);
     if(!up.length)g.append(node('div','dlnone','예정된 데드라인 없음'));
     up.forEach(d=>{const r=node('div','dlrow');const k=dday(d.due);const badge=node('span','dday'+(k<=3?' urgent':''),k===0?'D-DAY':'D-'+k);const t=node('div','t');const dt=parse(d.due);t.append(document.createTextNode(d.title),node('small','',`${dt.getMonth()+1}/${dt.getDate()}(${daynames[dow(dt)]})${d.time?' '+d.time:''}`));t.title='눌러서 수정';t.onclick=()=>{cursor=dt;renderCal();openDl(d)};
