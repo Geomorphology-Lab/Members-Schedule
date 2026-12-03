@@ -81,7 +81,7 @@ p{margin:0}
 .event.lab{background:#16171a;border-left-color:#16171a;color:#fff}
 .event.short{padding:0 4px;display:block;font-size:9px;line-height:12px;white-space:nowrap;text-overflow:ellipsis;font-weight:700}
 .event:hover{filter:brightness(.94);z-index:3}
-.event .who{font-size:10px;font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden}
+.event .who{font-size:10px;font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden;flex:none}
 .event strong{font-size:12px;line-height:1.3;font-weight:700;overflow-wrap:anywhere;letter-spacing:-.3px}
 .event .hours{font-size:10px;font-variant-numeric:tabular-nums;opacity:.85;white-space:nowrap}
 .nowline{position:absolute;left:0;right:0;height:2px;background:var(--hol);z-index:4;pointer-events:none}
@@ -226,11 +226,10 @@ h1{font-size:22px}
 .day.we,.day.hol{background-color:#fff}
 .event{border:0;border-radius:0;background:var(--color);color:#fff;padding:3px 3px 2px;gap:1px;box-shadow:none}
 .event.personal{background:var(--deep)}
-.event .who{font-size:8px;opacity:.85;white-space:nowrap;overflow:hidden;letter-spacing:-.5px}
+.event{padding:3px 1px 2px}
+.event .who{font-size:var(--nfs,8px);opacity:1;white-space:nowrap;overflow:hidden;letter-spacing:-.06em;text-overflow:clip}
 .event strong{font-size:10px;line-height:1.25;letter-spacing:-.4px;word-break:break-all}
 .event .hours{display:none}
-.event.tight{padding:3px 1px 2px}
-.event.tight .who{font-size:7px;letter-spacing:-.8px;opacity:1;text-overflow:clip}
 .dim .event{opacity:.4}
 .nowline{height:1.5px}
 .foot{padding:10px 12px;font-size:10px}
@@ -445,8 +444,9 @@ function renderFilters(){const f=$('filters');f.replaceChildren();names.forEach(
 let freeOn=false;
 const mq=matchMedia('(max-width:600px)');let mobile=mq.matches;
 mq.addEventListener('change',()=>{mobile=mq.matches;renderCal()});
+let rzT;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(mobile&&view==='week')renderCal()},200)});
 
-function lanes(es){const sorted=es.slice().sort((a,b)=>a.s-b.s||b.e-a.e);const out=[];let group=[],end=-1;const flush=()=>{const ln=[];group.forEach(e=>{let i=ln.findIndex(x=>x<=e.s);if(i<0)i=ln.length;ln[i]=e.e;e.lane=i});group.forEach(e=>{e.total=ln.length;out.push(e)});group=[]};sorted.forEach(e=>{if(group.length&&e.s>=end){flush();end=-1}group.push(e);end=Math.max(end,e.e)});if(group.length)flush();return out}
+function lanes(es){const sorted=es.slice().sort((a,b)=>a.s-b.s||b.e-a.e);const out=[];let group=[],end=-1;const flush=()=>{/* 가로 순서: 은기-소현-예빈-교수님-연구실 전체 */const order=[...names,'공통'];const byP={};group.forEach(e=>{const p=e.c?e.c.person:e.it.person;(byP[p]=byP[p]||[]).push(e)});let base=0;order.concat(Object.keys(byP).filter(k=>!order.includes(k))).forEach(p=>{const arr=byP[p];if(!arr)return;const ln=[];arr.sort((a,b)=>a.s-b.s).forEach(e=>{let i=ln.findIndex(x=>x<=e.s);if(i<0)i=ln.length;ln[i]=e.e;e.lane=base+i});base+=ln.length});group.forEach(e=>{e.total=base;out.push(e)});group=[]};sorted.forEach(e=>{if(group.length&&e.s>=end){flush();end=-1}group.push(e);end=Math.max(end,e.e)});if(group.length)flush();return out}
 
 function openDetail(title,meta,delFn,editFn){$('detailTitle').textContent=title;$('detailMeta').textContent=meta;const del=$('detailDelete');del.hidden=!delFn;del.onclick=()=>{$('detail').close();delFn()};const ed=$('detailEdit');ed.hidden=!editFn;ed.onclick=()=>{$('detail').close();editFn()};$('detail').showModal()}
 function itemMeta(it){const end=it.endDate&&it.endDate>it.date?' – '+it.endDate:'';const t=timed(it)?` · ${it.start}–${it.end}`:' · 하루 종일';return `${label(it.person)} · ${it.kind||'일정'}\n${it.date}${end}${t}${it.memo?'\n\n'+it.memo:''}`}
@@ -480,13 +480,14 @@ function renderWeek(){
       const el=node('button','event'+(isC?'':(who==='공통'?' lab':' personal')));paint(el,who);pos(el,b.s,b.e);
       const g=mobile?1:2;el.style.left=`calc(${b.lane/b.total*100}% + ${g/2}px)`;el.style.width=`calc(${100/b.total}% - ${g}px)`;
       el.title=`${label(who)} · ${title} · ${fmt(b.s)}–${fmt(b.e)}`;el.setAttribute('aria-label',el.title);
-      if(mobile){if(b.total>=3)el.classList.add('tight');el.append(node('span','who',who==='공통'?'전체':who==='교수님'?'교수':who))}else if(b.e-b.s<=20){el.classList.add('short');el.textContent=title}else el.append(...(mobile&&b.total>1?[]:[node('span','who',isC||mobile?(who==='공통'?'전체':who):`${label(who)} · ${b.it.kind||'일정'}`)]),node('strong','',title),node('span','hours',`${fmt(b.s)}–${fmt(b.e)}`));
+      if(mobile){el.append(node('span','who',who==='공통'?'전체':who))}else if(b.e-b.s<=20){el.classList.add('short');el.textContent=title}else el.append(...(mobile&&b.total>1?[]:[node('span','who',isC||mobile?(who==='공통'?'전체':who):`${label(who)} · ${b.it.kind||'일정'}`)]),node('strong','',title),node('span','hours',`${fmt(b.s)}–${fmt(b.e)}`));
       el.onclick=()=>isC?openDetail(title,`${who} · 정규 수업\n매주 ${daynames[b.c.day]}요일 ${fmt(b.s)}–${fmt(b.e)}\n학기 기간 ${SEMESTER.start} ~ ${SEMESTER.end}`,null):showItem(b.it);
       col.append(el)});
     if(p.ds===today){const n=new Date(),m=n.getHours()*60+n.getMinutes();if(m>=lo&&m<=hi){const l=node('div','nowline');l.style.top=((m-lo)/span*100)+'%';col.append(l)}}
     body.append(col)});
   if(tmpl)[head,ad,body].forEach(x=>x.style.gridTemplateColumns=tmpl);
   cal.append(head,ad,body);
+  if(mobile){/* 가장 좁은 블록에 '교수님' 세 글자가 들어가도록 모든 이름 글씨 크기를 통일 */const ws=[...body.querySelectorAll('.event')].map(e=>e.getBoundingClientRect().width).filter(w=>w>0);const w=ws.length?Math.min(...ws):60;cal.style.setProperty('--nfs',Math.max(5,Math.min(9,Math.floor((w-3)/2.85*10)/10))+'px')}
   const ncls=per.reduce((a,p)=>a+p.cls.length,0),nit=new Set(per.flatMap(p=>[...p.allday,...p.timed].map(x=>x.id))).size;
   $('footnote').textContent=`${active.size} / ${names.length}명 표시 · 수업 ${ncls}개 · 일정 ${nit}개${freeOn?' · 흰 칸이 표시 중인 구성원의 공통 공강':''}`;
 }
