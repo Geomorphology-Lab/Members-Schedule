@@ -12,6 +12,12 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;background:#16171a;color:#fff;border-radius:10px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:14px;font-size:13px;box-shadow:0 10px 30px #0003;max-width:calc(100% - 32px)}
+.restore{border:0;background:none;padding:0;margin-left:4px;font-size:inherit;color:#3b3e44;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.rrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #eef0f2;font-size:13px}
+.rrow:first-child{border-top:0}
+.rrow .t{flex:1;overflow-wrap:anywhere}
+.rrow .t small{display:block;color:var(--muted);font-size:11px}
+.rrow button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 12px;font-weight:700;font-size:12px;white-space:nowrap}
 .toast button{border:0;background:#fff;color:#16171a;border-radius:6px;padding:5px 10px;font-weight:800;font-size:12px;white-space:nowrap}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 'Noto Sans KR','Noto Sans',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -354,6 +360,11 @@ h1{font-size:22px}
   <div class="detailmeta" id="detailMeta"></div>
   <div class="actions"><button class="danger" id="detailDelete" hidden>삭제</button><button id="detailEdit" hidden>수정</button><button id="closeDetail">닫기</button></div>
 </dialog>
+<dialog id="restoreDlg">
+  <h2>지운 수업</h2>
+  <div id="restoreList"></div>
+  <div class="actions"><button id="restoreClose">닫기</button></div>
+</dialog>
 <dialog id="confirmDlg">
   <p id="confirmText" style="font-weight:700;font-size:15px"></p>
   <div class="actions"><button id="confirmNo">취소</button><button class="primary" id="confirmYes">삭제</button></div>
@@ -496,6 +507,7 @@ function renderWeek(){
   if(mobile){/* 가장 좁은 블록에 '교수님' 세 글자가 들어가도록 모든 이름 글씨 크기를 통일 */const ws=[...body.querySelectorAll('.event')].map(e=>e.getBoundingClientRect().width).filter(w=>w>0);const w=ws.length?Math.min(...ws):60;cal.style.setProperty('--nfs',Math.max(5,Math.min(9,Math.floor((w-3)/2.85*10)/10))+'px')}
   const ncls=per.reduce((a,p)=>a+p.cls.length,0),nit=new Set(per.flatMap(p=>[...p.allday,...p.timed].map(x=>x.id))).size;
   $('footnote').textContent=`${active.size} / ${names.length}명 표시 · 수업 ${ncls}개 · 일정 ${nit}개${freeOn?' · 흰 칸이 표시 중인 구성원의 공통 공강':''}`;
+  const wkSkips=skipsIn(shown.map(x=>x.ds));if(wkSkips.length){const rb=node('button','restore',`· 지운 수업 ${wkSkips.length}개 복구`);rb.onclick=()=>openRestore(shown.map(x=>x.ds));$('footnote').append(' ',rb)}
 }
 
 /* ---------- 월간 ---------- */
@@ -563,6 +575,16 @@ $('dlCancel').onclick=()=>$('dlDialog').close();
 $('dlForm').onsubmit=e=>{e.preventDefault();const title=$('dlTitle').value.trim(),due=$('dlDate').value;if(!title||!due){$('dlErr').textContent='내용과 날짜를 입력해 주세요.';return}
   const old=deadlines.find(x=>x.id===$('dlEditId').value);
   store.add('deadlines',{id:old?old.id:'d'+Date.now()+Math.random().toString(36).slice(2,7),person:$('dlOwner').value,title,due,time:$('dlTime').value||'',memo:$('dlMemo').value.trim(),created:old?old.created||Date.now():Date.now()}).then(()=>$('dlDialog').close()).catch(()=>{$('dlErr').textContent='저장하지 못했어요. 편집 권한이 있는지 확인해 주세요.'})};
+
+/* ---------- 지운 수업 복구 ---------- */
+const skipsIn=dss=>items.filter(x=>x.type==='skip'&&dss.includes(x.date)&&active.has(x.person)).sort((a,b)=>a.date.localeCompare(b.date)||String(a.start).localeCompare(String(b.start)));
+let restoreDays=[];
+function renderRestore(){const box=$('restoreList');box.replaceChildren();const list=skipsIn(restoreDays);
+  if(!list.length){box.append(node('div','empty','이 주에 지운 수업이 없어요'));return}
+  list.forEach(x=>{const r=node('div','rrow');const d=parse(x.date);const c=classes.find(c=>c.person===x.person&&c.start===x.start&&c.title===x.title);const t=node('div','t');t.append(document.createTextNode(`${x.person} · ${x.title}`),node('small','',`${d.getMonth()+1}/${d.getDate()}(${daynames[dow(d)]}) ${fmt(x.start)}${c?'–'+fmt(c.end):''}`));
+    const b=node('button','','복구');b.onclick=()=>{b.disabled=true;store.remove('events',x.id).then(()=>{r.remove();if(!$('restoreList').querySelector('.rrow'))$('restoreDlg').close()}).catch(()=>{b.disabled=false;setSync(false,'복구 실패 · 권한을 확인해 주세요')})};r.append(t,b);box.append(r)})}
+function openRestore(dss){restoreDays=dss;renderRestore();$('restoreDlg').showModal()}
+$('restoreClose').onclick=()=>$('restoreDlg').close();
 
 /* ---------- 알림(되돌리기) ---------- */
 const toastEl=node('div','toast');toastEl.hidden=true;document.body.append(toastEl);let toastT;
