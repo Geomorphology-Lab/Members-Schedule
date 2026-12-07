@@ -11,6 +11,8 @@
 :root{color-scheme:light;--ink:#16171a;--accent:#111;--muted:#7d8188;--line:#e6e8eb;--grid:#eceef1;--sep:#a9adb4;--daysep:#a4a8af;--bg:#f6f7f8;--hour:54px;--hol:#d6362b}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;background:#16171a;color:#fff;border-radius:10px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:14px;font-size:13px;box-shadow:0 10px 30px #0003;max-width:calc(100% - 32px)}
+.toast button{border:0;background:#fff;color:#16171a;border-radius:6px;padding:5px 10px;font-weight:800;font-size:12px;white-space:nowrap}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 'Noto Sans KR','Noto Sans',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -432,10 +434,14 @@ async function initStore(){
 
 /* ---------- 데이터 헬퍼 ---------- */
 const inSem=ds=>ds>=SEMESTER.start&&ds<=SEMESTER.end;
-const visible=it=>it.person==='공통'||active.has(it.person);
+const visible=it=>it.type!=='skip'&&(it.person==='공통'||active.has(it.person));
 const covers=(it,ds)=>ds>=it.date&&ds<=(it.endDate&&it.endDate>it.date?it.endDate:it.date);
 const timed=it=>it.start&&it.end&&toMin(it.end)>toMin(it.start);
-function classesOn(ds){if(!inSem(ds)||HOLIDAYS[ds])return[];const d=dow(parse(ds));return classes.filter(c=>c.day===d&&active.has(c.person)).map(c=>({...c,type:'class'}))}
+/* 특정 날짜의 수업 한 칸만 지우기: events에 type:'skip' 문서로 저장 */
+const skipId=(c,ds)=>`skip-${names.indexOf(c.person)}-${ds}-${c.start}`;
+const skipped=(c,ds)=>items.some(x=>x.type==='skip'&&x.id===skipId(c,ds));
+function skipClass(c,ds){const id=skipId(c,ds);store.add('events',{id,type:'skip',person:c.person,date:ds,start:c.start,title:c.title,created:Date.now()}).then(()=>toast(`${parse(ds).getMonth()+1}/${parse(ds).getDate()} ${c.title} 수업을 지웠어요`,()=>store.remove('events',id))).catch(()=>setSync(false,'삭제 실패 · 권한을 확인해 주세요'))}
+function classesOn(ds){if(!inSem(ds)||HOLIDAYS[ds])return[];const d=dow(parse(ds));return classes.filter(c=>c.day===d&&active.has(c.person)&&!skipped(c,ds)).map(c=>({...c,type:'class'}))}
 function itemsOn(ds){return items.filter(it=>visible(it)&&covers(it,ds)).sort((a,b)=>(a.person==='공통'?-1:0)-(b.person==='공통'?-1:0)||(a.start||'').localeCompare(b.start||''))}
 
 /* ---------- 필터 ---------- */
@@ -481,7 +487,7 @@ function renderWeek(){
       const g=mobile?1:2;el.style.left=`calc(${b.lane/b.total*100}% + ${g/2}px)`;el.style.width=`calc(${100/b.total}% - ${g}px)`;
       el.title=`${label(who)} · ${title} · ${fmt(b.s)}–${fmt(b.e)}`;el.setAttribute('aria-label',el.title);
       if(mobile){el.append(node('span','who',who==='공통'?'전체':who))}else if(b.e-b.s<=20){el.classList.add('short');el.textContent=title}else el.append(...(mobile&&b.total>1?[]:[node('span','who',isC||mobile?(who==='공통'?'전체':who):`${label(who)} · ${b.it.kind||'일정'}`)]),node('strong','',title),node('span','hours',`${fmt(b.s)}–${fmt(b.e)}`));
-      el.onclick=()=>isC?openDetail(title,`${who} · 정규 수업\n매주 ${daynames[b.c.day]}요일 ${fmt(b.s)}–${fmt(b.e)}\n학기 기간 ${SEMESTER.start} ~ ${SEMESTER.end}`,null):showItem(b.it);
+      el.onclick=()=>isC?openDetail(title,`${who} · 정규 수업\n${p.ds} (${daynames[b.c.day]}) ${fmt(b.s)}–${fmt(b.e)}\n매주 ${daynames[b.c.day]}요일 · 학기 기간 ${SEMESTER.start} ~ ${SEMESTER.end}`,()=>askDelete(`${parse(p.ds).getMonth()+1}/${parse(p.ds).getDate()}(${daynames[b.c.day]}) ${title} 수업을 이 날짜에서만 지울까요?`,()=>skipClass(b.c,p.ds))):showItem(b.it);
       col.append(el)});
     if(p.ds===today){const n=new Date(),m=n.getHours()*60+n.getMinutes();if(m>=lo&&m<=hi){const l=node('div','nowline');l.style.top=((m-lo)/span*100)+'%';col.append(l)}}
     body.append(col)});
@@ -557,6 +563,10 @@ $('dlCancel').onclick=()=>$('dlDialog').close();
 $('dlForm').onsubmit=e=>{e.preventDefault();const title=$('dlTitle').value.trim(),due=$('dlDate').value;if(!title||!due){$('dlErr').textContent='내용과 날짜를 입력해 주세요.';return}
   const old=deadlines.find(x=>x.id===$('dlEditId').value);
   store.add('deadlines',{id:old?old.id:'d'+Date.now()+Math.random().toString(36).slice(2,7),person:$('dlOwner').value,title,due,time:$('dlTime').value||'',memo:$('dlMemo').value.trim(),created:old?old.created||Date.now():Date.now()}).then(()=>$('dlDialog').close()).catch(()=>{$('dlErr').textContent='저장하지 못했어요. 편집 권한이 있는지 확인해 주세요.'})};
+
+/* ---------- 알림(되돌리기) ---------- */
+const toastEl=node('div','toast');toastEl.hidden=true;document.body.append(toastEl);let toastT;
+function toast(msg,undo){clearTimeout(toastT);toastEl.replaceChildren(node('span','',msg));if(undo){const u=node('button','','되돌리기');u.onclick=()=>{toastEl.hidden=true;Promise.resolve(undo()).catch(()=>{})};toastEl.append(u)}toastEl.hidden=false;toastT=setTimeout(()=>toastEl.hidden=true,7000)}
 
 /* ---------- 대화상자 ---------- */
 let confirmFn=null;
